@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Battle Royale</title>
+
+<style>
+body{
+margin:0;
+background:#111;
+color:white;
+text-align:center;
+font-family:sans-serif;
+}
+
+canvas{
+background:#222;
+display:block;
+margin:auto;
+border:3px solid white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Mini Battle Royale</h2>
+<p>WASD 移動 / マウスクリックで撃つ</p>
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<script>
+
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+
+let player = {
+x:450,
+y:300,
+size:20,
+speed:4,
+hp:100
+};
+
+let bullets=[];
+let enemies=[];
+
+for(let i=0;i<15;i++){
+enemies.push({
+x:Math.random()*900,
+y:Math.random()*600,
+size:20,
+hp:3,
+vx:(Math.random()-0.5)*2,
+vy:(Math.random()-0.5)*2
+});
+}
+
+let zoneRadius=450;
+let zoneShrink=0.02;
+
+let keys={};
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+canvas.addEventListener("click",shoot);
+
+function shoot(e){
+
+let rect=canvas.getBoundingClientRect();
+
+let mx=e.clientX-rect.left;
+let my=e.clientY-rect.top;
+
+let angle=Math.atan2(my-player.y,mx-player.x);
+
+bullets.push({
+x:player.x,
+y:player.y,
+vx:Math.cos(angle)*8,
+vy:Math.sin(angle)*8
+});
+
+}
+
+function update(){
+
+if(keys["w"]) player.y-=player.speed;
+if(keys["s"]) player.y+=player.speed;
+if(keys["a"]) player.x-=player.speed;
+if(keys["d"]) player.x+=player.speed;
+
+for(let b of bullets){
+b.x+=b.vx;
+b.y+=b.vy;
+}
+
+for(let e of enemies){
+
+e.x+=e.vx;
+e.y+=e.vy;
+
+if(e.x<0||e.x>900) e.vx*=-1;
+if(e.y<0||e.y>600) e.vy*=-1;
+
+}
+
+for(let b of bullets){
+for(let e of enemies){
+
+if(
+b.x>e.x &&
+b.x<e.x+e.size &&
+b.y>e.y &&
+b.y<e.y+e.size
+){
+e.hp--;
+b.hit=true;
+}
+
+}
+}
+
+bullets=bullets.filter(b=>!b.hit);
+
+enemies=enemies.filter(e=>e.hp>0);
+
+zoneRadius-=zoneShrink;
+
+let dx=player.x-450;
+let dy=player.y-300;
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+if(dist>zoneRadius){
+player.hp-=0.3;
+}
+
+if(player.hp<=0){
+alert("Game Over");
+location.reload();
+}
+
+if(enemies.length===0){
+alert("Victory!");
+location.reload();
+}
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,900,600);
+
+ctx.beginPath();
+ctx.arc(450,300,zoneRadius,0,Math.PI*2);
+ctx.strokeStyle="yellow";
+ctx.lineWidth=4;
+ctx.stroke();
+
+ctx.fillStyle="lime";
+ctx.fillRect(player.x,player.y,player.size,player.size);
+
+ctx.fillStyle="red";
+for(let e of enemies){
+ctx.fillRect(e.x,e.y,e.size,e.size);
+}
+
+ctx.fillStyle="white";
+for(let b of bullets){
+ctx.fillRect(b.x,b.y,5,5);
+}
+
+ctx.fillText("HP: "+Math.floor(player.hp),20,20);
+ctx.fillText("Enemies: "+enemies.length,20,40);
+
+}
+
+function loop(){
+update();
+draw();
+requestAnimationFrame(loop);
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
